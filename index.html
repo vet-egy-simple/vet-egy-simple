@@ -469,7 +469,18 @@ function parseCSV(t){
   if(f!==""||r.length){ r.push(f); rows.push(r); }
   return rows;
 }
+/* الأسعار من برنامج الحسابات (المرجع الوحيد): قراءة بس للاسم والقسم والوصف وسعر البيع */
+const ERP_URL = "https://xuehrsftrdeyinvxtcds.supabase.co/rest/v1/rpc/public_price_list";
+const ERP_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh1ZWhyc2Z0cmRleWludnh0Y2RzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY5NDk0MDYsImV4cCI6MjExMjUyNTQwNn0._TWmIiGdG2WtfeRM_Wjl0zyHNMWSK7dGN_-06Kv6uIg";
+async function loadERP(){
+  const res=await fetch(ERP_URL,{method:"POST",headers:{apikey:ERP_KEY,Authorization:"Bearer "+ERP_KEY,"Content-Type":"application/json"},body:"{}",cache:"no-store"});
+  if(!res.ok) throw new Error(res.status);
+  const raw=(await res.json()).map(r=>({main:r.main||"",sub:r.sub||"",name:r.name,desc:r.desc||"",price:r.price==null?"":Number(r.price)}));
+  if(raw.length<5) throw new Error("empty");
+  buildItems(raw); renderTabs(); render();
+}
 async function loadSheet(){
+  try{ await loadERP(); return; }catch(e){ console.warn("تعذر التحميل من برنامج الحسابات، هنجرب الشيت",e); }
   if(!SHEET_CSV_URL) return;
   try{
     const res=await fetch(SHEET_CSV_URL,{cache:"no-store"}); if(!res.ok) throw new Error(res.status);
