@@ -89,9 +89,10 @@ h1,h2,.disp{font-family:"Cairo","Segoe UI",Tahoma,sans-serif;font-weight:800}
 .badge{display:none;font-size:12px;font-weight:700;color:#fff;background:var(--green);padding:1px 10px;border-radius:999px}
 .badge.on{display:inline-block}
 .chev{width:18px;height:18px;transition:transform .2s;color:var(--muted)}
-.group.open .chev{transform:rotate(180deg)}
+.group.open>.ghead .chev{transform:rotate(180deg)}
+.group .group{margin:8px 4px;box-shadow:none;border:1px solid var(--line);border-inline-start-width:4px}
 .gbody{display:none;padding:0 6px 8px;border-top:1px solid var(--line)}
-.group.open .gbody{display:block}
+.group.open>.gbody{display:block}
 .row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:12px 10px;border-top:1px solid var(--line);transition:background .15s}
 .gbody .row:first-child{border-top:0}
 .row.sel{background:var(--sel);border-radius:12px;border-top-color:transparent}
@@ -287,17 +288,34 @@ function render(){
     });
     if(!groups.size) continue;
     html += `<div class="msec">${esc(m)}</div>`;
-    for(const [sub,idxs] of groups){
-      shown+=idxs.length;
-      const gkey=m+"|"+sub;
+    /* مستوى تالت: القسم الفرعي «مجموعة › قسم» بيتعرض جوه مجموعة */
+    const sec=(gkey,title,idxs,inner)=>{
       const open = tokens.length>0 || openG.has(gkey) || (gid===0 && !openG.has("__touched"));
       gid++;
-      html += `<section class="group glass ${open?'open':''}" data-g="${esc(gkey)}" data-idx="${idxs.join(',')}">
-        <button class="ghead"><span class="gt">${esc(sub||m)}</span><span class="badge"></span><span class="cnt">${idxs.length}</span>
+      return `<section class="group glass ${open?'open':''}" data-g="${esc(gkey)}" data-idx="${idxs.join(',')}">
+        <button class="ghead"><span class="gt">${esc(title)}</span><span class="badge"></span><span class="cnt">${idxs.length}</span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
-        <div class="gbody">${idxs.map(i=>{const it=items[i],q=cart[it.key]||0;
+        <div class="gbody">${inner??idxs.map(i=>{const it=items[i],q=cart[it.key]||0;
           return `<div class="row ${q?'sel':''}" data-i="${i}"><div class="info"><div class="name">${esc(it.name)}</div>${it.desc?`<div class="desc${/تخفيض/.test(it.desc)?" hot":""}">${esc(it.desc)}</div>`:""}${priceHTML(it)}</div><div class="ctrl">${ctrlHTML(q)}</div></div>`}).join("")}</div>
       </section>`;
+    };
+    const top=new Map();
+    for(const [sub,idxs] of groups){
+      const k=sub.indexOf(" › ");
+      if(k<0){ top.set("s:"+sub,{sub,idxs}); continue; }
+      const f=sub.slice(0,k).trim(), child=sub.slice(k+3).trim();
+      if(!top.has("f:"+f)) top.set("f:"+f,{folder:f,kids:[]});
+      top.get("f:"+f).kids.push({sub,child,idxs});
+    }
+    for(const e of top.values()){
+      if(!e.folder){ shown+=e.idxs.length; html+=sec(m+"|"+e.sub,e.sub||m,e.idxs); continue; }
+      const fkey=m+"|"+e.folder+" ›", all=e.kids.flatMap(x=>x.idxs);
+      const fopen = tokens.length>0 || openG.has(fkey) || (gid===0 && !openG.has("__touched")); gid++;
+      const inner=e.kids.map(x=>{shown+=x.idxs.length; return sec(m+"|"+x.sub,x.child,x.idxs);}).join("");
+      html += `<section class="group glass ${fopen?'open':''}" data-g="${esc(fkey)}" data-idx="${all.join(',')}">
+        <button class="ghead"><span class="gt">${esc(e.folder)}</span><span class="badge"></span><span class="cnt">${all.length}</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg></button>
+        <div class="gbody">${inner}</div></section>`;
     }
   }
   $("#list").innerHTML = shown ? html : `<div class="empty glass">مفيش نتائج للبحث ده. جرّب كلمة تانية.</div>`;
