@@ -307,7 +307,8 @@ function render(){
       if(!top.has("f:"+f)) top.set("f:"+f,{folder:f,kids:[]});
       top.get("f:"+f).kids.push({sub,child,idxs});
     }
-    for(const e of top.values()){
+    /* المجموعات (زي «أدوية متنوعة») تحت أسماء الشركات */
+    for(const e of [...top.values()].sort((x,y)=>!!x.folder-!!y.folder)){
       if(!e.folder){ shown+=e.idxs.length; html+=sec(m+"|"+e.sub,e.sub||m,e.idxs); continue; }
       const fkey=m+"|"+e.folder+" ›", all=e.kids.flatMap(x=>x.idxs);
       const fopen = tokens.length>0 || openG.has(fkey) || (gid===0 && !openG.has("__touched")); gid++;
