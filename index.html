@@ -401,11 +401,7 @@ mark{background:#ffe38a;color:inherit;border-radius:3px;padding:0 1px}
         <p class="req">الحقول المعلّمة بـ <i>*</i> مطلوبة</p>
         <div class="field" id="fName"><label for="cname">الاسم بالكامل <i>*</i></label><input id="cname" autocomplete="name" placeholder="مثال: محمد أحمد"><div class="err">اكتب اسمك (حرفين على الأقل)</div></div>
         <div class="field" id="fPhone"><label for="cphone">رقم الموبايل <i>*</i></label><input id="cphone" inputmode="tel" autocomplete="tel" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:right"><div class="err">اكتب رقم موبايل مصري صحيح (11 رقم يبدأ بـ 01)</div></div>
-        <div class="grid2">
-          <div class="field" id="fGov"><label for="cgov">المحافظة <i>*</i></label><input id="cgov" autocomplete="address-level1" placeholder="مثال: الدقهلية"><div class="err">اكتب المحافظة</div></div>
-          <div class="field" id="fCity"><label for="ccity">المدينة / المركز <i>*</i></label><input id="ccity" autocomplete="address-level2" placeholder="مثال: المنصورة"><div class="err">اكتب المدينة</div></div>
-        </div>
-        <div class="field" id="fAddr"><label for="caddr">العنوان بالتفصيل <i>*</i></label><input id="caddr" autocomplete="street-address" placeholder="الشارع / القرية / علامة مميزة"><div class="err">اكتب العنوان بالتفصيل</div></div>
+        <div class="field" id="fAddr"><label for="caddr">العنوان <i>*</i></label><input id="caddr" autocomplete="street-address" placeholder="المحافظة - المدينة - الشارع / علامة مميزة"><div class="err">اكتب عنوانك (5 حروف على الأقل)</div></div>
         <div class="field"><label for="cnotes">ملاحظات إضافية <span>(اختياري)</span></label><textarea id="cnotes" placeholder="أي ملاحظة على الطلب"></textarea></div>
       </div>
       <div class="summary">
@@ -667,9 +663,8 @@ function openSheet(){ renderSheet(); $("#sheet").classList.add("on"); $("#sheet"
 function closeSheet(){ $("#sheet").classList.remove("on"); $("#sheet").setAttribute("aria-hidden","true"); if(!$("#co").classList.contains("on")) lock(false); }
 function openCo(){
   const c=load("vc_cust",{}); $("#cname").value=c.name||""; $("#cphone").value=c.phone||"";
-  /* بيانات قديمة كانت عنوان واحد: تتحط في خانة العنوان */
-  $("#cgov").value=c.gov||""; $("#ccity").value=c.city||""; $("#caddr").value=(c.street!=null?c.street:c.addr)||"";
-  ["#fName","#fPhone","#fGov","#fCity","#fAddr"].forEach(s=>$(s).classList.remove("bad"));
+  $("#caddr").value=c.addr||"";
+  ["#fName","#fPhone","#fAddr"].forEach(s=>$(s).classList.remove("bad"));
   renderSummary(); closeSheet(); $("#co").classList.add("on"); $("#co").setAttribute("aria-hidden","false"); lock(true);
 }
 function closeCo(){ $("#co").classList.remove("on"); $("#co").setAttribute("aria-hidden","true"); lock(false); }
@@ -699,15 +694,12 @@ function validate(){
   const clean=s=>s.trim().replace(/[*_~`]/g,"");
   const name=clean($("#cname").value);
   const phone=normPhone($("#cphone").value);
-  const gov=clean($("#cgov").value), city=clean($("#ccity").value), street=clean($("#caddr").value);
-  /* العنوان بيتجمع في سطر واحد زي ما كان بيتبعت بالظبط */
-  const addr=[gov,city,street].filter(Boolean).join(" - ");
-  const okN=name.length>=2, okP=/^01[0125]\d{8}$/.test(phone), okG=gov.length>=2, okC=city.length>=2, okA=street.length>=2&&addr.length>=5;
-  $("#fName").classList.toggle("bad",!okN); $("#fPhone").classList.toggle("bad",!okP);
-  $("#fGov").classList.toggle("bad",!okG); $("#fCity").classList.toggle("bad",!okC); $("#fAddr").classList.toggle("bad",!okA);
-  const firstBad=[[okN,"#cname"],[okP,"#cphone"],[okG,"#cgov"],[okC,"#ccity"],[okA,"#caddr"]].find(x=>!x[0]);
+  const addr=clean($("#caddr").value);
+  const okN=name.length>=2, okP=/^01[0125]\d{8}$/.test(phone), okA=addr.length>=5;
+  $("#fName").classList.toggle("bad",!okN); $("#fPhone").classList.toggle("bad",!okP); $("#fAddr").classList.toggle("bad",!okA);
+  const firstBad=[[okN,"#cname"],[okP,"#cphone"],[okA,"#caddr"]].find(x=>!x[0]);
   if(firstBad){ $(firstBad[1]).focus(); toast("راجع الحقول المطلوبة","err"); return null; }
-  store("vc_cust",{name,phone,addr,gov,city,street});
+  store("vc_cust",{name,phone,addr});
   return {name,phone,addr,notes:$("#cnotes").value.replace(/[*_~`]/g,"").trim()};
 }
 
